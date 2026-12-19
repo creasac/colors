@@ -572,9 +572,7 @@
       if (!bar) return;
       bar.blur();
       state.activeIdx = Number(bar.dataset.idx);
-      const c = state.list[state.activeIdx];
       renderCanvas();
-      copyHexInline(c.hex);
     });
 
     document.getElementById('hexBtn').addEventListener('click', (e) => {
