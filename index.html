@@ -31,22 +31,20 @@
     button:focus { outline: none; }
     code { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
-    /* Pure Split Screen */
-    .split {
-      display: grid;
-      grid-template-columns: 1fr 240px;
-      width: 100vw;
-      height: 100vh;
-    }
-
-    /* Left: Massive Uninterrupted Color Canvas */
+    /* Pure Split Screen with GPU-Smooth Full-Screen Pure Mode */
     .canvas {
       position: relative;
+      width: 100vw;
+      height: 100vh;
       display: flex;
       flex-direction: column;
       justify-content: flex-end;
-      padding: 32px 36px;
+      padding: 32px 276px 32px 36px;
       transition: background-color 0.12s ease-out, color 0.12s ease-out;
+    }
+
+    body.pure-mode .canvas {
+      cursor: pointer;
     }
 
     /* Bottom Strip: Museum Placard (Left) + Live Spectrum Compass & Saved (Right) */
@@ -56,6 +54,13 @@
       justify-content: space-between;
       gap: 24px;
       flex-wrap: wrap;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    body.pure-mode .canvas-bottom {
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
     }
 
     .placard h1 {
@@ -120,7 +125,8 @@
     .hex-btn.copied svg { opacity: 1; }
     .hex-btn.copied svg { transform: scale(1.08); }
 
-    .heart-btn {
+    .heart-btn,
+    .icon-circle-btn {
       width: 34px;
       height: 34px;
       border-radius: 50%;
@@ -133,16 +139,26 @@
       transition: background 0.15s ease, transform 0.15s ease;
     }
 
-    .heart-btn:hover {
+    .heart-btn:hover,
+    .icon-circle-btn:hover {
       background: color-mix(in srgb, currentColor 20%, transparent);
       transform: scale(1.06);
     }
 
-    .heart-btn svg {
+    .heart-btn svg,
+    .icon-circle-btn svg {
       display: block;
       width: 15px;
       height: 15px;
     }
+
+    .icon-circle-btn svg {
+      width: 14px;
+      height: 14px;
+      opacity: 0.78;
+    }
+
+    .icon-circle-btn:hover svg { opacity: 1; }
 
     .heart-btn.saved {
       background: #FFFFFF;
@@ -229,12 +245,24 @@
 
     /* Seamless 104-Color Vertical Rail */
     .rail {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: 240px;
       height: 100vh;
       overflow-y: auto;
       background: #131315;
       display: flex;
       flex-direction: column;
       scrollbar-width: thin;
+      z-index: 10;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    }
+
+    body.pure-mode .rail {
+      transform: translateX(100%);
+      opacity: 0;
+      pointer-events: none;
     }
 
     .rail-bar {
@@ -266,15 +294,15 @@
     }
 
     @media (max-width: 760px) {
-      .split { grid-template-columns: 1fr 84px; }
-      .canvas { padding: 24px 20px; }
+      .rail { width: 84px; }
+      .canvas { padding: 24px 104px 24px 20px; }
       .dot-dock { gap: 5px; padding: 0 10px; }
       .hue-dot { width: 13px; height: 13px; }
     }
   </style>
 </head>
 <body>
-  <main class="split">
+  <main>
     <section class="canvas" id="canvas">
       <div class="canvas-bottom">
         <div class="placard">
@@ -285,6 +313,14 @@
               <span id="hexIcon" aria-hidden="true"></span>
             </button>
             <button class="heart-btn" id="heartBtn" title="Save color" aria-label="Save color"></button>
+            <button class="icon-circle-btn" id="pureModeBtn" title="View full screen" aria-label="View full screen">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <polyline points="9 21 3 21 3 15"></polyline>
+                <line x1="21" y1="3" x2="14" y2="10"></line>
+                <line x1="3" y1="21" x2="10" y2="14"></line>
+              </svg>
+            </button>
           </div>
         </div>
 
@@ -356,10 +392,19 @@
 
     const state = {
       onlySaved: false,
+      pureMode: false,
       saved: loadSaved(),
       list: [...BEAUTIFUL_COLORS],
       activeIdx: Math.floor(Math.random() * BEAUTIFUL_COLORS.length),
     };
+
+    function setPureMode(on) {
+      state.pureMode = on;
+      document.body.classList.toggle('pure-mode', on);
+      if (!on) {
+        rail.children[state.activeIdx]?.scrollIntoView({ block: 'nearest' });
+      }
+    }
 
     let copyResetTimer = null;
 
@@ -544,6 +589,22 @@
       if (c) toggleSave(c.hex);
     });
 
+    document.getElementById('pureModeBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      e.currentTarget.blur();
+      setPureMode(true);
+    });
+
+    // Clicking empty color space toggles pure full-screen mode (in and out)
+    document.getElementById('canvas').addEventListener('click', (e) => {
+      if (state.pureMode) {
+        setPureMode(false);
+        return;
+      }
+      if (e.target.closest('.canvas-bottom')) return;
+      setPureMode(true);
+    });
+
     // Scroll from anywhere on the canvas
     let wheelAccum = 0;
     let lastWheelStep = 0;
@@ -568,7 +629,11 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
-      if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === ' ') {
+      if (e.key === 'Escape' && state.pureMode) {
+        setPureMode(false);
+      } else if (e.key.toLowerCase() === 'f') {
+        setPureMode(!state.pureMode);
+      } else if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === ' ') {
         e.preventDefault();
         stepBy(1, false);
       } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
