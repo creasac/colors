@@ -534,6 +534,7 @@
     }
 
     document.getElementById('savedFilterBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
       e.currentTarget.blur();
       if (!state.onlySaved && state.saved.length === 0) return;
       state.onlySaved = !state.onlySaved;
@@ -543,6 +544,7 @@
     });
 
     document.getElementById('dotDock').addEventListener('click', (e) => {
+      e.stopPropagation();
       const btn = e.target.closest('[data-jump-group]');
       if (!btn) return;
       btn.blur();
@@ -576,12 +578,14 @@
     });
 
     document.getElementById('hexBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
       e.currentTarget.blur();
       const c = state.list[state.activeIdx];
       if (c) copyHexInline(c.hex);
     });
 
     document.getElementById('heartBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
       e.currentTarget.blur();
       const c = state.list[state.activeIdx];
       if (c) toggleSave(c.hex);
@@ -594,12 +598,14 @@
     });
 
     // Clicking empty color space toggles pure full-screen mode (in and out)
-    document.getElementById('canvas').addEventListener('click', (e) => {
+    const canvasEl = document.getElementById('canvas');
+    const canvasBottomEl = canvasEl.querySelector('.canvas-bottom');
+    canvasEl.addEventListener('click', (e) => {
       if (state.pureMode) {
         setPureMode(false);
         return;
       }
-      if (e.target.closest('.canvas-bottom')) return;
+      if (e.target !== canvasEl && e.target !== canvasBottomEl) return;
       setPureMode(true);
     });
 
