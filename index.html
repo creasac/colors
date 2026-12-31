@@ -396,10 +396,19 @@
       saved: loadSaved(),
       list: [...BEAUTIFUL_COLORS],
       activeIdx: Math.floor(Math.random() * BEAUTIFUL_COLORS.length),
+      hoverIdx: null,
     };
+
+    function getDisplayedIdx() {
+      return state.hoverIdx !== null ? state.hoverIdx : state.activeIdx;
+    }
 
     function setPureMode(on) {
       state.pureMode = on;
+      if (on && state.hoverIdx !== null) {
+        state.hoverIdx = null;
+        renderCanvas();
+      }
       document.body.classList.toggle('pure-mode', on);
       if (!on) {
         rail.children[state.activeIdx]?.scrollIntoView({ block: 'nearest' });
@@ -427,7 +436,7 @@
 
       clearTimeout(copyResetTimer);
       copyResetTimer = setTimeout(() => {
-        const current = state.list[state.activeIdx];
+        const current = state.list[getDisplayedIdx()];
         document.getElementById('hexText').textContent = current ? current.hex : hex;
         document.getElementById('hexIcon').innerHTML = ICON_COPY;
         btn.classList.remove('copied');
@@ -457,6 +466,7 @@
       }
       const keepIdx = prevHex ? state.list.findIndex((c) => c.hex === prevHex) : -1;
       state.activeIdx = keepIdx >= 0 ? keepIdx : 0;
+      state.hoverIdx = null;
     }
 
     function initCompassDots() {
@@ -491,7 +501,7 @@
     }
 
     function renderCanvas() {
-      const c = state.list[state.activeIdx];
+      const c = state.list[getDisplayedIdx()];
       if (!c) return;
       const ink = bestTextOn(c.hex);
       const isSaved = state.saved.includes(c.hex);
@@ -522,6 +532,7 @@
 
     function stepBy(delta, clampEnds = false) {
       if (state.list.length === 0) return;
+      state.hoverIdx = null;
       if (clampEnds) {
         const next = Math.max(0, Math.min(state.list.length - 1, state.activeIdx + delta));
         if (next === state.activeIdx) return;
@@ -556,6 +567,7 @@
         const groupCount = state.list.filter((c) => c.group === targetGroup).length;
         state.activeIdx = firstInGroup + Math.min(3, Math.floor(groupCount / 3));
       }
+      state.hoverIdx = null;
       renderRail();
       renderCanvas();
       rail.children[state.activeIdx]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -565,7 +577,15 @@
     rail.addEventListener('mouseover', (e) => {
       const bar = e.target.closest('.rail-bar');
       if (!bar) return;
-      state.activeIdx = Number(bar.dataset.idx);
+      const idx = Number(bar.dataset.idx);
+      if (state.hoverIdx === idx) return;
+      state.hoverIdx = idx;
+      renderCanvas();
+    });
+
+    rail.addEventListener('mouseleave', () => {
+      if (state.hoverIdx === null) return;
+      state.hoverIdx = null;
       renderCanvas();
     });
 
@@ -574,6 +594,7 @@
       if (!bar) return;
       bar.blur();
       state.activeIdx = Number(bar.dataset.idx);
+      state.hoverIdx = null;
       renderCanvas();
     });
 
@@ -647,10 +668,11 @@
         let next = state.activeIdx;
         while (next === state.activeIdx) next = Math.floor(Math.random() * state.list.length);
         state.activeIdx = next;
+        state.hoverIdx = null;
         renderCanvas();
         rail.children[state.activeIdx]?.scrollIntoView({ block: 'center' });
       } else if (e.key.toLowerCase() === 'c') {
-        const c = state.list[state.activeIdx];
+        const c = state.list[getDisplayedIdx()];
         if (c) copyHexInline(c.hex);
       }
     });
