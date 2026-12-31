@@ -880,12 +880,12 @@
         if (state.list.length <= 1) return;
         const speed = state.list.length > 20 ? 0.01 : 0.004;
         state.targetStep += e.deltaY * speed;
-        if (state.hoverIdx === null) {
-          const next = wrapIdx(Math.round(state.targetStep));
-          if (next !== state.activeIdx) {
-            state.activeIdx = next;
-            renderCanvas();
-          }
+        const hadHover = state.hoverIdx !== null;
+        state.hoverIdx = null;
+        const next = wrapIdx(Math.round(state.targetStep));
+        if (next !== state.activeIdx || hadHover) {
+          state.activeIdx = next;
+          renderCanvas();
         }
       },
       { passive: false }
