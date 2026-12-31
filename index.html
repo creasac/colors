@@ -25,57 +25,111 @@
       background: #131315;
       font-family: var(--font-sans);
       -webkit-font-smoothing: antialiased;
+      user-select: none;
     }
 
     button { font-family: inherit; color: inherit; }
     button:focus { outline: none; }
     code { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 
-    /* Pure Split Screen with GPU-Smooth Full-Screen Pure Mode */
-    .canvas {
+    /* Full-Screen Color Canvas */
+    .stage {
       position: relative;
       width: 100vw;
       height: 100vh;
       display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      padding: 32px 276px 32px 36px;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 20px 68px;
       transition: background-color 0.12s ease-out, color 0.12s ease-out;
     }
 
-    body.pure-mode .canvas {
+    body.pure-mode .stage {
       cursor: pointer;
     }
 
-    /* Bottom Strip: Museum Placard (Left) + Live Spectrum Compass & Saved (Right) */
-    .canvas-bottom {
+    /* ======================================================================
+       CENTERED 360° REFINED ORBITAL SPECTRUM DIAL
+       ====================================================================== */
+    .dial-wrap {
+      position: relative;
+      width: min(640px, 86vmin);
+      height: min(640px, 86vmin);
       display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 24px;
-      flex-wrap: wrap;
-      transition: opacity 0.22s ease, transform 0.22s ease;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      transition: opacity 0.24s ease, transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    body.pure-mode .canvas-bottom {
+    .dial-wrap.on-ring {
+      cursor: pointer;
+    }
+
+    .dial-wrap.dragging {
+      cursor: grabbing;
+    }
+
+    body.pure-mode .dial-wrap {
       opacity: 0;
-      transform: translateY(8px);
+      transform: scale(0.94);
       pointer-events: none;
     }
 
-    .placard h1 {
+    /* Precision 12 o'clock Index Notch */
+    .dial-pointer {
+      position: absolute;
+      top: 4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 2.5px;
+      height: 15px;
+      border-radius: 999px;
+      background: currentColor;
+      opacity: 0.92;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    svg.dial-svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+      pointer-events: none;
+    }
+
+    .ring-group {
+      transform-origin: 300px 300px;
+      will-change: transform;
+    }
+
+    /* Hollow Center Museum Placard */
+    .dial-center {
+      position: absolute;
+      inset: 26%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      pointer-events: none;
+      padding: 12px;
+    }
+
+    .dial-center h1 {
       font-family: var(--font-serif);
       font-weight: 400;
-      font-size: clamp(3.1rem, 6vw, 5.4rem);
-      line-height: 0.98;
+      font-size: clamp(2.15rem, 4.6vw, 3.7rem);
+      line-height: 1.02;
       letter-spacing: -0.015em;
-      margin: 0 0 12px;
+      margin: 0 0 14px;
     }
 
     .placard-meta {
       display: inline-flex;
       align-items: center;
       gap: 8px;
+      pointer-events: auto;
     }
 
     .hex-btn {
@@ -87,7 +141,7 @@
       padding: 0 13px;
       border-radius: 999px;
       background: color-mix(in srgb, currentColor 11%, transparent);
-      border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+      border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
       font-family: var(--font-mono);
       font-size: 13px;
       line-height: 1;
@@ -97,7 +151,7 @@
 
     .hex-btn:hover {
       background: color-mix(in srgb, currentColor 19%, transparent);
-      border-color: color-mix(in srgb, currentColor 26%, transparent);
+      border-color: color-mix(in srgb, currentColor 28%, transparent);
     }
 
     #hexText {
@@ -134,7 +188,7 @@
       align-items: center;
       justify-content: center;
       background: color-mix(in srgb, currentColor 11%, transparent);
-      border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+      border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
       cursor: pointer;
       transition: background 0.15s ease, transform 0.15s ease;
     }
@@ -145,14 +199,14 @@
       transform: scale(1.06);
     }
 
-    .heart-btn svg,
-    .icon-circle-btn svg {
+    .heart-btn svg {
       display: block;
       width: 15px;
       height: 15px;
     }
 
     .icon-circle-btn svg {
+      display: block;
       width: 14px;
       height: 14px;
       opacity: 0.78;
@@ -166,11 +220,25 @@
       color: #E0365A;
     }
 
-    /* Bottom-Right Controls: Live Spectrum Compass + Saved Pill */
-    .bottom-right-controls {
+    /* ======================================================================
+       BOTTOM-CENTER: Live 10-Dot Spectrum Compass + Separate Saved Pill
+       ====================================================================== */
+    .bottom-controls {
+      position: fixed;
+      bottom: 26px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 30;
       display: inline-flex;
       align-items: center;
       gap: 9px;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    body.pure-mode .bottom-controls {
+      opacity: 0;
+      transform: translate(-50%, 10px);
+      pointer-events: none;
     }
 
     .dot-dock {
@@ -243,100 +311,50 @@
 
     .saved-dock-btn.is-filtering svg { color: #E0365A; }
 
-    /* Seamless 104-Color Vertical Rail */
-    .rail {
-      position: fixed;
-      top: 0;
-      right: 0;
-      width: 240px;
-      height: 100vh;
-      overflow-y: auto;
-      background: #131315;
-      display: flex;
-      flex-direction: column;
-      scrollbar-width: thin;
-      z-index: 10;
-      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
-    }
-
-    body.pure-mode .rail {
-      transform: translateX(100%);
-      opacity: 0;
-      pointer-events: none;
-    }
-
-    .rail-bar {
-      height: 24px;
-      min-height: 24px;
-      border: none;
-      outline: none;
-      width: 100%;
-      cursor: pointer;
-      position: relative;
-      transition: height 0.13s ease;
-    }
-
-    .rail-bar:hover,
-    .rail-bar.active {
-      height: 44px;
-      min-height: 44px;
-      z-index: 2;
-    }
-
-    .rail-bar.active::after {
-      content: '';
-      position: absolute;
-      left: 0;
-      top: 0;
-      bottom: 0;
-      width: 5px;
-      background: currentColor;
-    }
-
-    @media (max-width: 760px) {
-      .rail { width: 84px; }
-      .canvas { padding: 24px 104px 24px 20px; }
+    @media (max-width: 600px) {
+      .dial-wrap { width: min(380px, 94vw); height: min(380px, 94vw); }
       .dot-dock { gap: 5px; padding: 0 10px; }
       .hue-dot { width: 13px; height: 13px; }
     }
   </style>
 </head>
 <body>
-  <main>
-    <section class="canvas" id="canvas">
-      <div class="canvas-bottom">
-        <div class="placard">
-          <h1 id="colorName"></h1>
-          <div class="placard-meta">
-            <button class="hex-btn" id="hexBtn" title="Copy HEX">
-              <span id="hexText"></span>
-              <span id="hexIcon" aria-hidden="true"></span>
-            </button>
-            <button class="heart-btn" id="heartBtn" title="Save color" aria-label="Save color"></button>
-            <button class="icon-circle-btn" id="pureModeBtn" title="View full screen" aria-label="View full screen">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <polyline points="15 3 21 3 21 9"></polyline>
-                <polyline points="9 21 3 21 3 15"></polyline>
-                <line x1="21" y1="3" x2="14" y2="10"></line>
-                <line x1="3" y1="21" x2="10" y2="14"></line>
-              </svg>
-            </button>
-          </div>
-        </div>
+  <main class="stage" id="stage">
+    <div class="dial-wrap" id="dialWrap">
+      <div class="dial-pointer" aria-hidden="true"></div>
+      <svg class="dial-svg" viewBox="0 0 600 600" aria-label="Refined orbital color dial">
+        <g class="ring-group" id="ringGroup"></g>
+      </svg>
 
-        <div class="bottom-right-controls">
-          <div class="dot-dock" id="dotDock" aria-label="Spectrum compass and jump"></div>
-          <button class="saved-dock-btn" id="savedFilterBtn" title="Toggle saved colors">
-            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+      <div class="dial-center">
+        <h1 id="colorName"></h1>
+        <div class="placard-meta">
+          <button class="hex-btn" id="hexBtn" title="Copy HEX">
+            <span id="hexText"></span>
+            <span id="hexIcon" aria-hidden="true"></span>
+          </button>
+          <button class="heart-btn" id="heartBtn" title="Save color" aria-label="Save color"></button>
+          <button class="icon-circle-btn" id="pureModeBtn" title="View full screen" aria-label="View full screen">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="15 3 21 3 21 9"></polyline>
+              <polyline points="9 21 3 21 3 15"></polyline>
+              <line x1="21" y1="3" x2="14" y2="10"></line>
+              <line x1="3" y1="21" x2="10" y2="14"></line>
             </svg>
-            <span id="savedCount">0</span>
           </button>
         </div>
       </div>
-    </section>
+    </div>
 
-    <aside class="rail" id="rail" aria-label="Color rail"></aside>
+    <div class="bottom-controls" id="bottomControls">
+      <div class="dot-dock" id="dotDock" aria-label="Spectrum compass and jump"></div>
+      <button class="saved-dock-btn" id="savedFilterBtn" title="Toggle saved colors">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+        </svg>
+        <span id="savedCount">0</span>
+      </button>
+    </div>
   </main>
 
   <script type="module">
@@ -345,7 +363,7 @@
     function bestTextOn(bgHex, light = '#FAF9F5', dark = '#121214') {
       const lum = (hex) => {
         const n = parseInt(hex.slice(1), 16);
-        const lin = (c) => (c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+        const lin = (c) => ((c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
         return 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
       };
       const bgL = lum(bgHex);
@@ -354,6 +372,15 @@
     }
 
     const STORAGE_KEY = 'beautiful_colors_saved';
+    const CX = 300;
+    const CY = 300;
+
+    // Deeper radial ring for easier visual targeting & clicking
+    const INNER_R = 176;
+    const OUTER_R = 262;
+    // Generous stationary polar hit zone (visual animations NEVER alter hit testing!)
+    const HIT_INNER_R = 166;
+    const HIT_OUTER_R = 294;
 
     const ICON_COPY = `
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -390,32 +417,85 @@
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(list)); } catch {}
     }
 
+    const startIdx = Math.floor(Math.random() * BEAUTIFUL_COLORS.length);
+
     const state = {
       onlySaved: false,
       pureMode: false,
       saved: loadSaved(),
       list: [...BEAUTIFUL_COLORS],
-      activeIdx: Math.floor(Math.random() * BEAUTIFUL_COLORS.length),
+      activeIdx: startIdx,
       hoverIdx: null,
+      targetStep: startIdx,
+      currentStep: startIdx,
     };
 
-    function getDisplayedIdx() {
-      return state.hoverIdx !== null ? state.hoverIdx : state.activeIdx;
+    const stageEl = document.getElementById('stage');
+    const dialWrap = document.getElementById('dialWrap');
+    const ringGroup = document.getElementById('ringGroup');
+    const dotDock = document.getElementById('dotDock');
+
+    // Visual wedges + animated outer-radius state (inner radius NEVER moves!)
+    let wedgeMeta = [];
+    let copyResetTimer = null;
+
+    function wrapIdx(i, len = state.list.length) {
+      if (len <= 0) return 0;
+      return ((i % len) + len) % len;
+    }
+
+    function circDist(a, b, len) {
+      const d = Math.abs(a - b);
+      return Math.min(d, len - d);
+    }
+
+    function polar(r, deg) {
+      const rad = ((deg - 90) * Math.PI) / 180;
+      return [CX + r * Math.cos(rad), CY + r * Math.sin(rad)];
+    }
+
+    function wedgePath(rIn, rOut, a0, a1) {
+      const sweep = a1 - a0;
+      const largeArc = sweep > 180 ? 1 : 0;
+      const [x1, y1] = polar(rOut, a0);
+      const [x2, y2] = polar(rOut, a1);
+      const [x3, y3] = polar(rIn, a1);
+      const [x4, y4] = polar(rIn, a0);
+      return `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${rOut.toFixed(2)} ${rOut.toFixed(2)} 0 ${largeArc} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} L ${x3.toFixed(2)} ${y3.toFixed(2)} A ${rIn.toFixed(2)} ${rIn.toFixed(2)} 0 ${largeArc} 0 ${x4.toFixed(2)} ${y4.toFixed(2)} Z`;
+    }
+
+    // Convert pointer clientX/clientY into SVG polar coordinates & exact wedge index
+    function pointerToDial(clientX, clientY) {
+      const rect = dialWrap.getBoundingClientRect();
+      const scale = 600 / rect.width;
+      const sx = (clientX - rect.left) * scale;
+      const sy = (clientY - rect.top) * scale;
+      const dx = sx - CX;
+      const dy = sy - CY;
+      const r = Math.hypot(dx, dy);
+      // 0 deg at 12 o'clock, increasing clockwise
+      const rawDeg = ((Math.atan2(dy, dx) * 180) / Math.PI + 90 + 360) % 360;
+      const inRing = r >= HIT_INNER_R && r <= HIT_OUTER_R;
+      const len = state.list.length;
+      if (len === 0) return { r, rawDeg, inRing, idx: -1 };
+      if (len === 1) return { r, rawDeg, inRing, idx: 0 };
+
+      const stepDeg = 360 / len;
+      const ringRot = -state.currentStep * stepDeg;
+      const localDeg = (((rawDeg - ringRot) % 360) + 360) % 360;
+      const idx = wrapIdx(Math.round(localDeg / stepDeg), len);
+      return { r, rawDeg, inRing, idx };
     }
 
     function setPureMode(on) {
       state.pureMode = on;
+      document.body.classList.toggle('pure-mode', on);
       if (on && state.hoverIdx !== null) {
         state.hoverIdx = null;
+        dialWrap.classList.remove('on-ring');
         renderCanvas();
       }
-      document.body.classList.toggle('pure-mode', on);
-      if (!on) {
-        rail.children[state.activeIdx]?.scrollIntoView({ block: 'nearest' });
-      }
     }
-
-    let copyResetTimer = null;
 
     async function copyHexInline(hex) {
       try {
@@ -443,35 +523,83 @@
       }, 1150);
     }
 
-    function toggleSave(hex) {
-      const i = state.saved.indexOf(hex);
-      if (i >= 0) state.saved.splice(i, 1);
-      else state.saved.push(hex);
-      persistSaved(state.saved);
-      computeList(true);
-      renderRail();
+    function getDisplayedIdx() {
+      return state.hoverIdx !== null ? state.hoverIdx : state.activeIdx;
+    }
+
+    function spinShortestTo(idx) {
+      const len = state.list.length;
+      if (len <= 1) {
+        state.targetStep = 0;
+        state.activeIdx = 0;
+        state.hoverIdx = null;
+        renderCanvas();
+        return;
+      }
+      const curMod = wrapIdx(Math.round(state.targetStep), len);
+      let delta = idx - curMod;
+      if (delta > len / 2) delta -= len;
+      if (delta < -len / 2) delta += len;
+      state.targetStep = Math.round(state.targetStep) + delta;
+      state.activeIdx = wrapIdx(idx, len);
+      state.hoverIdx = null;
       renderCanvas();
     }
 
-    function computeList(keepActive = true) {
-      const prevHex = keepActive ? state.list[state.activeIdx]?.hex : null;
-      if (state.onlySaved) {
-        state.list = BEAUTIFUL_COLORS.filter((c) => state.saved.includes(c.hex));
-        if (state.list.length === 0) {
-          state.onlySaved = false;
-          state.list = [...BEAUTIFUL_COLORS];
+    function buildDial() {
+      ringGroup.innerHTML = '';
+      const len = state.list.length;
+      const stepDeg = 360 / Math.max(1, len);
+
+      wedgeMeta = state.list.map((c, i) => {
+        let el;
+        let a0 = 0;
+        let a1 = 360;
+        if (len === 1) {
+          el = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+          el.setAttribute('cx', String(CX));
+          el.setAttribute('cy', String(CY));
+          el.setAttribute('r', String((INNER_R + OUTER_R) / 2));
+          el.setAttribute('fill', 'none');
+          el.setAttribute('stroke', c.hex);
+          el.setAttribute('stroke-width', String(OUTER_R - INNER_R));
+        } else {
+          const halfSpan = stepDeg * (len > 40 ? 0.46 : 0.488);
+          a0 = i * stepDeg - halfSpan;
+          a1 = i * stepDeg + halfSpan;
+          el = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          el.setAttribute('d', wedgePath(INNER_R, OUTER_R, a0, a1));
+          el.setAttribute('fill', c.hex);
         }
-      } else {
-        state.list = [...BEAUTIFUL_COLORS];
+        ringGroup.appendChild(el);
+        return { el, a0, a1, rOut: OUTER_R, targetROut: OUTER_R, isCircle: len === 1 };
+      });
+    }
+
+    function updateWedgeTargets() {
+      const len = state.list.length;
+      if (len <= 1) return;
+      const h = state.hoverIdx;
+      const a = state.activeIdx;
+
+      for (let i = 0; i < len; i++) {
+        let lift = 0;
+        if (h !== null) {
+          const d = circDist(i, h, len);
+          if (d === 0) lift = 22;
+          else if (d === 1) lift = 11;
+          else if (d === 2) lift = 4;
+        }
+        // Locked active wedge keeps a crisp subtle crown so you always know what's locked
+        if (i === a) {
+          lift = Math.max(lift, h === null ? 13 : 8);
+        }
+        wedgeMeta[i].targetROut = OUTER_R + lift;
       }
-      const keepIdx = prevHex ? state.list.findIndex((c) => c.hex === prevHex) : -1;
-      state.activeIdx = keepIdx >= 0 ? keepIdx : 0;
-      state.hoverIdx = null;
     }
 
     function initCompassDots() {
-      const dock = document.getElementById('dotDock');
-      dock.innerHTML = SPECTRUM_GROUPS.map(
+      dotDock.innerHTML = SPECTRUM_GROUPS.map(
         (g) => `<button class="hue-dot" style="background:${g.dot}" data-jump-group="${g.id}" title="${g.label}"></button>`
       ).join('');
     }
@@ -484,31 +612,14 @@
       document.getElementById('savedFilterBtn').classList.toggle('is-filtering', state.onlySaved);
     }
 
-    function renderRail() {
-      const rail = document.getElementById('rail');
-      rail.innerHTML = state.list
-        .map(
-          (c, i) => `
-            <button
-              class="rail-bar ${i === state.activeIdx ? 'active' : ''}"
-              style="background:${c.hex};color:${bestTextOn(c.hex)}"
-              data-idx="${i}"
-              title="${c.name} (${c.hex})"
-            ></button>
-          `
-        )
-        .join('');
-    }
-
     function renderCanvas() {
       const c = state.list[getDisplayedIdx()];
       if (!c) return;
       const ink = bestTextOn(c.hex);
       const isSaved = state.saved.includes(c.hex);
 
-      const canvas = document.getElementById('canvas');
-      canvas.style.backgroundColor = c.hex;
-      canvas.style.color = ink;
+      stageEl.style.backgroundColor = c.hex;
+      stageEl.style.color = ink;
 
       document.getElementById('colorName').textContent = c.name;
 
@@ -524,91 +635,192 @@
       heartBtn.title = isSaved ? 'Remove from saved' : 'Save color';
 
       syncCompassAndSaved(c.group);
-
-      document.querySelectorAll('#rail .rail-bar').forEach((bar, i) => {
-        bar.classList.toggle('active', i === state.activeIdx);
-      });
+      updateWedgeTargets();
     }
 
-    function stepBy(delta, clampEnds = false) {
-      if (state.list.length === 0) return;
-      state.hoverIdx = null;
-      if (clampEnds) {
-        const next = Math.max(0, Math.min(state.list.length - 1, state.activeIdx + delta));
-        if (next === state.activeIdx) return;
-        state.activeIdx = next;
+    function rebuildList(keepHex = null) {
+      if (state.onlySaved) {
+        state.list = BEAUTIFUL_COLORS.filter((c) => state.saved.includes(c.hex));
+        if (state.list.length === 0) {
+          state.onlySaved = false;
+          state.list = [...BEAUTIFUL_COLORS];
+        }
       } else {
-        state.activeIdx = (state.activeIdx + delta + state.list.length) % state.list.length;
+        state.list = [...BEAUTIFUL_COLORS];
       }
+
+      const found = keepHex ? state.list.findIndex((c) => c.hex === keepHex) : -1;
+      const nextIdx = found >= 0 ? found : 0;
+      state.activeIdx = nextIdx;
+      state.hoverIdx = null;
+      state.targetStep = nextIdx;
+      state.currentStep = nextIdx;
+      buildDial();
       renderCanvas();
-      rail.children[state.activeIdx]?.scrollIntoView({ block: 'nearest' });
     }
 
-    document.getElementById('savedFilterBtn').addEventListener('click', (e) => {
-      e.stopPropagation();
-      e.currentTarget.blur();
-      if (!state.onlySaved && state.saved.length === 0) return;
-      state.onlySaved = !state.onlySaved;
-      computeList(true);
-      renderRail();
-      renderCanvas();
-    });
+    function toggleSave(hex) {
+      const i = state.saved.indexOf(hex);
+      if (i >= 0) state.saved.splice(i, 1);
+      else state.saved.push(hex);
+      persistSaved(state.saved);
 
-    document.getElementById('dotDock').addEventListener('click', (e) => {
-      e.stopPropagation();
-      const btn = e.target.closest('[data-jump-group]');
-      if (!btn) return;
-      btn.blur();
-      const targetGroup = btn.dataset.jumpGroup;
-      state.onlySaved = false;
-      state.list = [...BEAUTIFUL_COLORS];
-      const firstInGroup = state.list.findIndex((c) => c.group === targetGroup);
-      if (firstInGroup >= 0) {
-        const groupCount = state.list.filter((c) => c.group === targetGroup).length;
-        state.activeIdx = firstInGroup + Math.min(3, Math.floor(groupCount / 3));
+      if (state.onlySaved) {
+        rebuildList(hex);
+      } else {
+        renderCanvas();
       }
-      state.hoverIdx = null;
-      renderRail();
-      renderCanvas();
-      rail.children[state.activeIdx]?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
+
+    function animate() {
+      // Smooth rotational inertia
+      const diff = state.targetStep - state.currentStep;
+      if (Math.abs(diff) > 0.001) {
+        state.currentStep += diff * 0.15;
+      } else {
+        state.currentStep = state.targetStep;
+      }
+      const stepDeg = 360 / Math.max(1, state.list.length);
+      ringGroup.style.transform = `rotate(${(-state.currentStep * stepDeg).toFixed(3)}deg)`;
+
+      // Smooth outer-only radial lift (inner radius NEVER shifts — zero zigzag!)
+      for (let i = 0; i < wedgeMeta.length; i++) {
+        const m = wedgeMeta[i];
+        if (m.isCircle) continue;
+        const rDiff = m.targetROut - m.rOut;
+        if (Math.abs(rDiff) > 0.08) {
+          m.rOut += rDiff * 0.24;
+          m.el.setAttribute('d', wedgePath(INNER_R, m.rOut, m.a0, m.a1));
+        } else if (m.rOut !== m.targetROut) {
+          m.rOut = m.targetROut;
+          m.el.setAttribute('d', wedgePath(INNER_R, m.rOut, m.a0, m.a1));
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    /* ----- Stationary Polar Hover + Click-to-Lock + Drag-to-Spin ----- */
+    let dragState = null;
+    let lastDragEnd = 0;
+
+    dialWrap.addEventListener('pointerdown', (e) => {
+      if (state.pureMode || e.button !== 0) return;
+      if (e.target.closest('button')) return;
+      const hit = pointerToDial(e.clientX, e.clientY);
+      if (!hit.inRing) return;
+
+      e.stopPropagation();
+      dialWrap.setPointerCapture(e.pointerId);
+      dragState = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        lastAngle: hit.rawDeg,
+        downIdx: hit.idx,
+        moved: false,
+      };
     });
 
-    const rail = document.getElementById('rail');
-    rail.addEventListener('mouseover', (e) => {
-      const bar = e.target.closest('.rail-bar');
-      if (!bar) return;
-      const idx = Number(bar.dataset.idx);
-      if (state.hoverIdx === idx) return;
-      state.hoverIdx = idx;
-      renderCanvas();
+    dialWrap.addEventListener('pointermove', (e) => {
+      if (state.pureMode) return;
+
+      // Active drag-to-spin gesture
+      if (dragState && dragState.pointerId === e.pointerId) {
+        const dist = Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY);
+        if (!dragState.moved && dist > 6) {
+          dragState.moved = true;
+          dialWrap.classList.add('dragging');
+          state.hoverIdx = null;
+        }
+        if (dragState.moved && state.list.length > 1) {
+          const hit = pointerToDial(e.clientX, e.clientY);
+          let deltaDeg = hit.rawDeg - dragState.lastAngle;
+          if (deltaDeg > 180) deltaDeg -= 360;
+          if (deltaDeg < -180) deltaDeg += 360;
+          dragState.lastAngle = hit.rawDeg;
+
+          const stepDeg = 360 / state.list.length;
+          state.targetStep -= deltaDeg / stepDeg;
+          state.currentStep = state.targetStep;
+          const next = wrapIdx(Math.round(state.targetStep));
+          if (next !== state.activeIdx) {
+            state.activeIdx = next;
+            renderCanvas();
+          }
+        }
+        return;
+      }
+
+      // Pure hover-to-preview (only fires on genuine pointer movement, never from spin)
+      if (e.target.closest('button')) {
+        if (state.hoverIdx !== null) {
+          state.hoverIdx = null;
+          dialWrap.classList.remove('on-ring');
+          renderCanvas();
+        }
+        return;
+      }
+
+      const hit = pointerToDial(e.clientX, e.clientY);
+      dialWrap.classList.toggle('on-ring', hit.inRing);
+
+      if (hit.inRing && hit.idx >= 0) {
+        if (state.hoverIdx !== hit.idx) {
+          state.hoverIdx = hit.idx;
+          renderCanvas();
+        }
+      } else if (state.hoverIdx !== null) {
+        state.hoverIdx = null;
+        renderCanvas();
+      }
     });
 
-    rail.addEventListener('mouseleave', () => {
-      if (state.hoverIdx === null) return;
-      state.hoverIdx = null;
-      renderCanvas();
+    function finishPointer(e, cancelled = false) {
+      if (!dragState || dragState.pointerId !== e.pointerId) return;
+      const wasDrag = dragState.moved;
+      const clickedIdx = dragState.downIdx;
+      dragState = null;
+      dialWrap.classList.remove('dragging');
+
+      if (!cancelled) {
+        if (wasDrag) {
+          lastDragEnd = performance.now();
+          // Snap cleanly onto the nearest color after drag
+          state.targetStep = Math.round(state.targetStep);
+          state.activeIdx = wrapIdx(state.targetStep);
+          renderCanvas();
+        } else if (clickedIdx >= 0) {
+          // Crisp click-to-lock & spin to 12 o'clock
+          spinShortestTo(clickedIdx);
+        }
+      }
+    }
+
+    dialWrap.addEventListener('pointerup', (e) => finishPointer(e, false));
+    dialWrap.addEventListener('pointercancel', (e) => finishPointer(e, true));
+
+    dialWrap.addEventListener('pointerleave', () => {
+      if (dragState) return;
+      dialWrap.classList.remove('on-ring');
+      if (state.hoverIdx !== null) {
+        state.hoverIdx = null;
+        renderCanvas();
+      }
     });
 
-    rail.addEventListener('click', (e) => {
-      const bar = e.target.closest('.rail-bar');
-      if (!bar) return;
-      bar.blur();
-      state.activeIdx = Number(bar.dataset.idx);
-      state.hoverIdx = null;
-      renderCanvas();
-    });
-
+    /* ----- Placard & Bottom Controls ----- */
     document.getElementById('hexBtn').addEventListener('click', (e) => {
       e.stopPropagation();
       e.currentTarget.blur();
-      const c = state.list[state.activeIdx];
+      const c = state.list[getDisplayedIdx()];
       if (c) copyHexInline(c.hex);
     });
 
     document.getElementById('heartBtn').addEventListener('click', (e) => {
       e.stopPropagation();
       e.currentTarget.blur();
-      const c = state.list[state.activeIdx];
+      const c = state.list[getDisplayedIdx()];
       if (c) toggleSave(c.hex);
     });
 
@@ -618,59 +830,92 @@
       setPureMode(true);
     });
 
-    // Clicking empty color space toggles pure full-screen mode (in and out)
-    const canvasEl = document.getElementById('canvas');
-    const canvasBottomEl = canvasEl.querySelector('.canvas-bottom');
-    canvasEl.addEventListener('click', (e) => {
+    document.getElementById('savedFilterBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      e.currentTarget.blur();
+      if (!state.onlySaved && state.saved.length === 0) return;
+      const curHex = state.list[getDisplayedIdx()]?.hex;
+      state.onlySaved = !state.onlySaved;
+      rebuildList(curHex);
+    });
+
+    dotDock.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const btn = e.target.closest('[data-jump-group]');
+      if (!btn) return;
+      btn.blur();
+      const targetGroup = btn.dataset.jumpGroup;
+
+      if (state.onlySaved) {
+        state.onlySaved = false;
+        const curHex = state.list[getDisplayedIdx()]?.hex;
+        rebuildList(curHex);
+      }
+
+      const firstInGroup = state.list.findIndex((c) => c.group === targetGroup);
+      if (firstInGroup >= 0) {
+        const groupCount = state.list.filter((c) => c.group === targetGroup).length;
+        spinShortestTo(firstInGroup + Math.min(3, Math.floor(groupCount / 3)));
+      }
+    });
+
+    // Clicking empty color space (outside ring & buttons) toggles pure full-screen mode
+    stageEl.addEventListener('click', (e) => {
+      if (performance.now() - lastDragEnd < 220) return;
       if (state.pureMode) {
         setPureMode(false);
         return;
       }
-      if (e.target !== canvasEl && e.target !== canvasBottomEl) return;
+      if (e.target.closest('button') || e.target.closest('.bottom-controls')) return;
+      const hit = pointerToDial(e.clientX, e.clientY);
+      if (hit.inRing) return;
       setPureMode(true);
     });
 
-    // Scroll from anywhere on the canvas
-    let wheelAccum = 0;
-    let lastWheelStep = 0;
-    const WHEEL_THRESHOLD = 46;
-
-    document.getElementById('canvas').addEventListener(
+    // Scroll anywhere on screen (works in normal AND pure full-screen mode!)
+    window.addEventListener(
       'wheel',
       (e) => {
         e.preventDefault();
-        const now = performance.now();
-        if (now - lastWheelStep < 55) return;
-
-        wheelAccum += e.deltaY;
-        if (Math.abs(wheelAccum) >= WHEEL_THRESHOLD) {
-          stepBy(wheelAccum > 0 ? 1 : -1, true);
-          wheelAccum = 0;
-          lastWheelStep = now;
+        if (state.list.length <= 1) return;
+        const speed = state.list.length > 20 ? 0.01 : 0.004;
+        state.targetStep += e.deltaY * speed;
+        if (state.hoverIdx === null) {
+          const next = wrapIdx(Math.round(state.targetStep));
+          if (next !== state.activeIdx) {
+            state.activeIdx = next;
+            renderCanvas();
+          }
         }
       },
       { passive: false }
     );
 
+    // Keyboard shortcuts
     document.addEventListener('keydown', (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'Escape' && state.pureMode) {
         setPureMode(false);
       } else if (e.key.toLowerCase() === 'f') {
         setPureMode(!state.pureMode);
-      } else if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === ' ') {
+      } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') {
         e.preventDefault();
-        stepBy(1, false);
-      } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+        if (state.list.length <= 1) return;
+        state.targetStep = Math.round(state.targetStep) + 1;
+        state.hoverIdx = null;
+        state.activeIdx = wrapIdx(Math.round(state.targetStep));
+        renderCanvas();
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
         e.preventDefault();
-        stepBy(-1, false);
+        if (state.list.length <= 1) return;
+        state.targetStep = Math.round(state.targetStep) - 1;
+        state.hoverIdx = null;
+        state.activeIdx = wrapIdx(Math.round(state.targetStep));
+        renderCanvas();
       } else if (e.key.toLowerCase() === 'r' && state.list.length > 1) {
         let next = state.activeIdx;
         while (next === state.activeIdx) next = Math.floor(Math.random() * state.list.length);
-        state.activeIdx = next;
-        state.hoverIdx = null;
-        renderCanvas();
-        rail.children[state.activeIdx]?.scrollIntoView({ block: 'center' });
+        spinShortestTo(next);
       } else if (e.key.toLowerCase() === 'c') {
         const c = state.list[getDisplayedIdx()];
         if (c) copyHexInline(c.hex);
@@ -678,9 +923,9 @@
     });
 
     initCompassDots();
-    renderRail();
+    buildDial();
     renderCanvas();
-    rail.children[state.activeIdx]?.scrollIntoView({ block: 'center' });
+    requestAnimationFrame(animate);
   </script>
 </body>
 </html>
